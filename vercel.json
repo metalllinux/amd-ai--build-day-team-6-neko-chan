@@ -1,12 +1,6 @@
 {
-  "buildCommand": "cd electron && npm install && npx vite build",
-  "outputDirectory": "electron/dist",
-  "framework": null,
-  "installCommand": "cd electron && npm install",
-  "git": {
-    "deploymentEnabled": {
-      "dev": true,
-      "main": false
-    }
-  }
+  "buildCommand": "npx next build",
+  "outputDirectory": ".next",
+  "framework": "nextjs",
+  "installCommand": "npm install"
 }

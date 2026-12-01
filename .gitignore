@@ -1,8 +1,11 @@
 node_modules/
 dist/
+.next/
 __pycache__/
 *.pyc
 .env
 .DS_Store
 data/*.xlsx
 *.egg-info/
+.vercel
+.vercel
