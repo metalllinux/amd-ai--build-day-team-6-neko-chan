@@ -25,6 +25,11 @@ from models import (
 # ---- LLM Provider configs ----
 
 PROVIDERS = {
+    "aiand": {
+        "base_url": "https://api.aiand.com/v1",
+        "model": "google/gemma-4-31b-it",
+        "env_key": "AIAND_API_KEY",
+    },
     "kimi": {
         "base_url": "https://api.moonshot.cn/v1",
         "model": "moonshot-v1-8k",
@@ -47,7 +52,7 @@ PROVIDERS = {
     },
 }
 
-DEFAULT_PROVIDER = "qwen"
+DEFAULT_PROVIDER = "aiand"
 
 
 def _get_client(provider: str = DEFAULT_PROVIDER) -> OpenAI | None:
@@ -103,13 +108,40 @@ EXTRACTION_PROMPT_WITH_DEALS = """あなたは営業支援AIです。与えら�
 {deals_context}
 
 ## 抽出する情報
-（同じJSON形式）
+
+1. deal_id: このテキストが属する商談ID（D-001, D-002 など）。特定できなければ null。商談一覧から最も関連する商談を選んでください。
+2. customer_commitments: お客様の約束のリスト。各要素:
+   - person: 誰が（担当者名）
+   - content: 約束の内容（例：「社内で試用し結果を連絡」）
+   - deadline: 期限（YYYY-MM-DD）。なければ null。
+3. company_commitments: 自社の約束のリスト。各要素:
+   - person: 誰が
+   - content: 約束の内容（例：「提案書を送付」）
+   - deadline: 期限（YYYY-MM-DD）。なければ null。
+4. customer_actions: お客様の言動のリスト（例：「課長が次回同席すると言った」）
+5. suggested_stage: 以下の基準で最も適切なステージ番号（1-7）:
+   - 1: お客様が課題とその影響を自分の言葉で述べた
+   - 2: お客様が検討の時期か、決裁者・関係者を示した
+   - 3: お客様が提案の場や試用を受け入れ、評価の期限を示した
+   - 4: お客様が見積を依頼・受領し、稟議の時期を示した
+   - 5: お客様が発注の意思を示し、契約手続きに入った
+   - 6: 注文書の受領、または契約の締結
+   - 7: お客様が見送りを明言した
+   - 根拠がなければ null
+6. evidence_quote: suggested_stage の根拠となるお客様の発言の原文
+7. confidence: 抽出全体の自信（0.0 〜 1.0）
+8. summary: 1文の要約
+
+## 注意
+- 根拠はお客様の言動だけ。自社の行動ではステージを進めない
+- 期限付きのものを約束とする。「前向きに検討します」は根拠にしない
+- 段飛ばしは可。根拠があれば1から4に進んでもよい
 
 ## 入力テキスト
 {text}
 
 ## 出只
-JSONのみを返してください。"""
+JSONのみを返してください。```json ... ``` で囲まず、JSONオブジェクトだけを返してください。"""
 
 
 # ---- LLM Extractor ----
