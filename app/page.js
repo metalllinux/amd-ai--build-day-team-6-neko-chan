@@ -4,23 +4,26 @@ import React, { useState, useEffect } from "react";
 import {
   FileSpreadsheet, MessageSquarePlus, Bell, ListChecks,
   RefreshCw, Circle, TrendingUp, TrendingDown, CircleDollarSign,
-  AlertTriangle, Pause, Archive,
+  AlertTriangle, Pause, Archive, Bot,
 } from "lucide-react";
 import LedgerTable from "@/components/LedgerTable";
 import ActivityInput from "@/components/ActivityInput";
 import NotificationsPanel from "@/components/NotificationsPanel";
 import CommitmentsView from "@/components/CommitmentsView";
+import ChatPanel from "@/components/ChatPanel";
 
 const TABS = [
   { id: "ledger", label: "台帳", icon: FileSpreadsheet },
   { id: "activity", label: "活動追加", icon: MessageSquarePlus },
   { id: "commitments", label: "約束", icon: ListChecks },
   { id: "notifications", label: "通知", icon: Bell },
+  { id: "agent", label: "ねこちゃん", icon: Bot },
 ];
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState("ledger");
   const [summary, setSummary] = useState(null);
+  const [chatExpanded, setChatExpanded] = useState(false);
 
   const fetchSummary = async () => {
     try {
@@ -53,9 +56,12 @@ export default function Home() {
       {/* Tabs */}
       <nav className="flex border-b border-gray-800 bg-gray-900 shrink-0">
         {TABS.map(({ id, label, icon: Icon }) => (
-          <button key={id} onClick={() => setActiveTab(id)}
+          <button key={id} onClick={() => {
+            if (id === "agent") { setChatExpanded(!chatExpanded); }
+            else { setActiveTab(id); setChatExpanded(false); }
+          }}
             className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition relative
-              ${activeTab === id ? "text-blue-400 border-b-2 border-blue-500 -mb-px bg-gray-800/50" : "text-gray-400 hover:text-gray-200 hover:bg-gray-800/30"}`}>
+              ${activeTab === id && id !== "agent" ? "text-blue-400 border-b-2 border-blue-500 -mb-px bg-gray-800/50" : id === "agent" && chatExpanded ? "text-blue-400 border-b-2 border-blue-500 -mb-px bg-gray-800/50" : "text-gray-400 hover:text-gray-200 hover:bg-gray-800/30"}`}>
             <Icon className="w-4 h-4" /> {label}
             {id === "notifications" && notifCount > 0 && (
               <span className="bg-red-600 text-white text-xs rounded-full px-1.5 py-0.5 min-w-[18px] text-center">{notifCount}</span>
@@ -79,6 +85,8 @@ export default function Home() {
           {summary ? `申告額: ¥${summary.total_claimed_amount.toLocaleString()}万 | 根拠額: ¥${summary.total_evidence_amount.toLocaleString()}万 | 乖離: ¥${summary.total_gap.toLocaleString()}万` : ""}
         </span>
       </footer>
+
+      <ChatPanel expanded={chatExpanded} onToggle={() => setChatExpanded(!chatExpanded)} />
     </div>
   );
 }

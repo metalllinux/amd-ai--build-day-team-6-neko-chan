@@ -90,9 +90,26 @@ export default function LedgerTable() {
                 <td className={`p-3 text-xs ${deal.next_customer_deadline && new Date(deal.next_customer_deadline) < new Date() ? "text-red-400 font-bold" : "text-gray-400"}`}>{deal.next_customer_deadline || "-"}</td>
                 <td className="p-3 text-center">
                   <div className="flex items-center gap-1 justify-center">
-                    {deal.evidence_quote && <span title={deal.evidence_quote} className="text-gray-500 hover:text-gray-300 cursor-help"><Eye className="w-3.5 h-3.5" /></span>}
-                    {deal.needs_review && <button onClick={() => setReviewing(deal.deal_id)} className="text-yellow-500 hover:text-yellow-400" title="確認待ち"><TriangleAlert className="w-4 h-4" /></button>}
-                    {deal.stagnant && <span className="text-orange-500" title="停滞"><TriangleAlert className="w-3.5 h-3.5" /></span>}
+                    {deal.evidence_quote && (
+                      <div className="relative group">
+                        <Eye className="w-3.5 h-3.5 text-gray-500 hover:text-gray-300 cursor-help" />
+                        <div className="absolute right-full top-1/2 -translate-y-1/2 mr-2 w-64 bg-gray-800 border border-gray-600 rounded-lg p-3 text-xs text-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 shadow-xl">
+                          <p className="text-gray-400 text-[10px] mb-1">根拠の原文 ({deal.evidence_source})</p>
+                          <p>「{deal.evidence_quote}」</p>
+                        </div>
+                      </div>
+                    )}
+                    {deal.needs_review === true && (
+                      <button onClick={() => setReviewing(deal.deal_id)} className="text-yellow-500 hover:text-yellow-400" title="確認待ち — クリックで承認/修正">
+                        <TriangleAlert className="w-4 h-4" />
+                      </button>
+                    )}
+                    {deal.stagnant === true && (
+                      <div className="relative group">
+                        <TriangleAlert className="w-3.5 h-3.5 text-orange-500" />
+                        <div className="absolute right-full top-1/2 -translate-y-1/2 mr-2 w-48 bg-gray-800 border border-gray-600 rounded-lg p-3 text-xs text-orange-300 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 shadow-xl"><p>お客様の約束期限が超過しています</p></div>
+                      </div>
+                    )}
                   </div>
                 </td>
               </tr>

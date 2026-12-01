@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { Send, Loader2, Mic, Mail, Video, Phone, MessageSquare } from "lucide-react";
+import React, { useState, useRef } from "react";
+import { Send, Loader2, Mic, FileText, Mail, Upload, X, Video, Phone, MessageSquare } from "lucide-react";
 
 const ACTIVITY_TYPES = [
   { id: "オンライン商談", icon: Video, label: "オンライン商談" },
@@ -12,50 +12,92 @@ const ACTIVITY_TYPES = [
 ];
 
 const SAMPLES = {
-  "音声レポート": "音声レポート：D-004 BIダッシュボード構築。データストリームのCIOが「来週金曜までに社内で試します。今月の稟議に上げるので見積書を送ってください」と明言。",
   "オンライン商談": "オンライン商談：D-005 製造実行システム更新。山田製薬の部長が「月末の集計に3日かかっていてミスも多い。今月の稟議に上げるので見積が欲しい」と述べた。",
+  "音声レポート": "音声レポート：D-004 BIダッシュボード構築。データストリームのCIOが「来週金曜までに社内で試します。今月の稟議に上げるので見積書を送ってください」と明言。",
   "email": "メール：D-003 ロジネクスト社より「注文書を送ります。法務で契約書を確認中です」との連絡あり。",
+  "電話": "電話：D-009 フューチャーエッジ社より「前向きに検討します」とのこと。",
   "ビジネスチャット": "Slack：D-008 セキュアネット社の担当より「課題は理解した。来月の委員会で協議する」とのこと。",
-  "電話": "電話：D-009 フューチャーエッジ社より「前向きに検討します」とのこと。具体的な期限はまだ。",
 };
 
 export default function ActivityInput({ onActivityAdded }) {
+  const [mode, setMode] = useState("upload"); // upload | text
   const [dealId, setDealId] = useState("D-001");
   const [activityType, setActivityType] = useState("音声レポート");
   const [content, setContent] = useState("");
+  const [files, setFiles] = useState([]);
+  const [dragOver, setDragOver] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
+  const fileInputRef = useRef(null);
+
+  function handleFiles(newFiles) {
+    const accepted = Array.from(newFiles).filter(f =>
+      [".txt", ".csv", ".json", ".md"].includes(f.name.slice(f.name.lastIndexOf(".")).toLowerCase())
+    );
+    for (const file of accepted) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setFiles(prev => [...prev, { name: file.name, content: e.target.result, size: file.size }]);
+      };
+      reader.readAsText(file);
+    }
+  }
+
+  function removeFile(idx) {
+    setFiles(prev => prev.filter((_, i) => i !== idx));
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!content.trim()) return;
+    if (mode === "upload" && files.length === 0) return;
+    if (mode === "text" && !content.trim()) return;
+
     setSubmitting(true); setResult(null);
+
     try {
+      const textContent = mode === "upload"
+        ? files.map(f => f.content).join("\n\n---\n\n")
+        : content.trim();
+
       const res = await fetch("/api/activities/add", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ deal_id: dealId, activity_type: activityType, content: content.trim() }),
+        body: JSON.stringify({ deal_id: dealId, activity_type: activityType, content: textContent }),
       });
-      setResult(await res.json());
+      setResult((await res.json()));
       onActivityAdded?.();
+      if (mode === "upload") setFiles([]);
     } catch (e) { console.error(e); } finally { setSubmitting(false); }
   }
 
   return (
     <div className="max-w-3xl mx-auto p-6 space-y-6">
       <div className="bg-gray-900 rounded-xl border border-gray-800 p-6">
-        <h2 className="text-lg font-semibold text-gray-200 mb-4">活動を追加</h2>
+        {/* Mode selector */}
+        <div className="flex items-center gap-3 mb-4">
+          <button onClick={() => setMode("upload")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${mode === "upload" ? "bg-blue-700 text-white" : "bg-gray-800 text-gray-400 hover:text-gray-200"}`}>
+            <Upload className="w-3.5 h-3.5" /> ファイルアップロード
+          </button>
+          <button onClick={() => setMode("text")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${mode === "text" ? "bg-blue-700 text-white" : "bg-gray-800 text-gray-400 hover:text-gray-200"}`}>
+            <FileText className="w-3.5 h-3.5" /> テキスト入力
+          </button>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Deal ID */}
           <div className="flex gap-4 flex-wrap">
-            <div className="flex-1 min-w-[120px]">
+            <div className="w-32">
               <label className="block text-xs text-gray-400 mb-1">商談ID</label>
               <select value={dealId} onChange={e => setDealId(e.target.value)} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-gray-200 text-sm focus:outline-none focus:border-blue-500">
-                {Array.from({ length: 10 }, (_, i) => (
-                  <option key={i} value={`D-${String(i + 1).padStart(3, "0")}`}>D-{String(i + 1).padStart(3, "0")}</option>
-                ))}
+                {Array.from({ length: 10 }, function(_, i) {
+                  var id = "D-" + String(i + 1).padStart(3, "0");
+                  return <option key={id} value={id}>{id}</option>;
+                })}
               </select>
             </div>
-            <div className="flex-1 min-w-[300px]">
+            <div className="flex-1 min-w-[280px]">
               <label className="block text-xs text-gray-400 mb-1">種別</label>
               <div className="flex gap-1 flex-wrap">
                 {ACTIVITY_TYPES.map(({ id, icon: Icon, label }) => (
@@ -67,14 +109,50 @@ export default function ActivityInput({ onActivityAdded }) {
               </div>
             </div>
           </div>
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-xs text-gray-400">テキスト</label>
-              <button type="button" onClick={() => setContent(SAMPLES[activityType] || "")} className="text-xs text-blue-400 hover:text-blue-300">サンプルを挿入</button>
+
+          {mode === "upload" ? (
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">ファイル — 文字起こし(.txt)、チャットログ(.csv/.json)、レポート(.md)</label>
+              <div
+                className="border-2 border-dashed rounded-xl p-8 text-center transition cursor-pointer"
+                style={{ borderColor: dragOver ? "var(--color-blue-500)" : "var(--color-gray-700)", backgroundColor: dragOver ? "rgba(59,130,246,0.1)" : undefined }}
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={e => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }}
+              >
+                <Upload className="w-8 h-8 text-gray-500 mx-auto mb-2" />
+                <p className="text-sm text-gray-400">ドラッグ&ドロップ、またはクリック</p>
+                <p className="text-xs text-gray-600 mt-1">.txt / .csv / .json / .md に対応</p>
+              </div>
+              <input ref={fileInputRef} type="file" multiple accept=".txt,.csv,.json,.md" className="hidden" onChange={e => handleFiles(e.target.files)} />
+
+              {files.length > 0 && (
+                <div className="mt-3 space-y-2">
+                  {files.map((f, i) => (
+                    <div key={i} className="flex items-center gap-3 bg-gray-800 rounded-lg px-3 py-2 text-sm">
+                      <FileText className="w-4 h-4 text-gray-400" />
+                      <span className="text-gray-200 flex-1 truncate">{f.name}</span>
+                      <span className="text-gray-500 text-xs">{f.size}B</span>
+                      <button type="button" onClick={() => removeFile(i)} className="text-gray-500 hover:text-red-400"><X className="w-3.5 h-3.5" /></button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            <textarea value={content} onChange={e => setContent(e.target.value)} rows={5} placeholder="お客様とのやり取りのテキストを入只..." className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-gray-200 text-sm focus:outline-none focus:border-blue-500 resize-vertical placeholder-gray-600" />
-          </div>
-          <button type="submit" disabled={submitting || !content.trim()}
+          ) : (
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs text-gray-400">テキスト</label>
+                <button type="button" onClick={() => setContent(SAMPLES[activityType] || "")} className="text-xs text-blue-400 hover:text-blue-300">サンプルを挿入</button>
+              </div>
+              <textarea value={content} onChange={e => setContent(e.target.value)} rows={5}
+                placeholder="お客様とのやり取りのテキストを入只..."
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-gray-200 text-sm focus:outline-none focus:border-blue-500 resize-vertical placeholder-gray-600" />
+            </div>
+          )}
+
+          <button type="submit" disabled={submitting || (mode === "upload" ? files.length === 0 : !content.trim())}
             className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-lg text-sm font-medium transition">
             {submitting ? <Loaders2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {submitting ? "処理中..." : "追加して分析"}
@@ -82,6 +160,7 @@ export default function ActivityInput({ onActivityAdded }) {
         </form>
       </div>
 
+      {/* Result */}
       {result?.extraction && (
         <div className="bg-gray-900 rounded-xl border border-gray-800 p-6 space-y-4">
           <h3 className="text-md font-semibold text-gray-200">抽出結果 <span className={`ml-2 text-xs px-2 py-0.5 rounded-full ${result.extraction.confidence >= 0.7 ? "bg-green-900/60 text-green-300" : result.extraction.confidence >= 0.4 ? "bg-yellow-900/60 text-yellow-300" : "bg-red-900/60 text-red-300"}`}>自信: {Math.round(result.extraction.confidence * 100)}%</span></h3>
@@ -95,8 +174,8 @@ export default function ActivityInput({ onActivityAdded }) {
             <div className="bg-gray-800/50 rounded-lg p-4">
               <p className="text-xs text-gray-500 mb-2">抽出された約束</p>
               <div className="space-y-2">
-                {result.extraction.customer_commitments.map((c, i) => (<div key={i} className="text-xs"><span className="text-blue-400 font-medium">お客様:</span><span className="text-gray-300 ml-1">{c.content}</span>{c.deadline && <span className="text-gray-500 ml-1">({c.deadline})</span>}</div>))}
-                {result.extraction.company_commitments.map((c, i) => (<div key={i} className="text-xs"><span className="text-green-400 font-medium">自社:</span><span className="text-gray-300 ml-1">{c.content}</span>{c.deadline && <span className="text-gray-500 ml-1">({c.deadline})</span>}</div>))}
+                {result.extraction.customer_commitments.map((c, i) => (<div key={i} className="text-xs"><span className="text-blue-400 font-medium">お客様:</span><span className="text-gray-300 ml-1">{c.content}</span></div>))}
+                {result.extraction.company_commitments.map((c, i) => (<div key={i} className="text-xs"><span className="text-green-400 font-medium">自社:</span><span className="text-gray-300 ml-1">{c.content}</span></div>))}
                 {!result.extraction.customer_commitments.length && !result.extraction.company_commitments.length && <p className="text-xs text-gray-600">約束は見つかりませんでした</p>}
               </div>
             </div>

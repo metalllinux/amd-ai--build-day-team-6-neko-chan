@@ -9,3 +9,4 @@ data/*.xlsx
 *.egg-info/
 .vercel
 .vercel
+.env.local
