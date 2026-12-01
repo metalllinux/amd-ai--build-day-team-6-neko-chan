@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { Send, Loader2, Mic, FileText, Mail, Upload, X, Video, Phone, MessageSquare } from "lucide-react";
+import { Send, Loader2, Mic, FileText, Mail, Upload, X, Video, Phone, MessageSquare, Link2, Plus } from "lucide-react";
 
 const ACTIVITY_TYPES = [
   { id: "オンライン商談", icon: Video, label: "オンライン商談" },
@@ -20,10 +20,13 @@ const SAMPLES = {
 };
 
 export default function ActivityInput({ onActivityAdded }) {
-  const [mode, setMode] = useState("upload"); // upload | text
+  const [mode, setMode] = useState("upload"); // upload | text | url
   const [dealId, setDealId] = useState("D-001");
   const [activityType, setActivityType] = useState("音声レポート");
   const [content, setContent] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
+  const [fetching, setFetching] = useState(false);
+  const [fetchError, setFetchError] = useState(null);
   const [files, setFiles] = useState([]);
   const [dragOver, setDragOver] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -47,10 +50,30 @@ export default function ActivityInput({ onActivityAdded }) {
     setFiles(prev => prev.filter((_, i) => i !== idx));
   }
 
+  async function handleFetchUrl() {
+    if (!sourceUrl.trim()) return;
+    setFetching(true); setFetchError(null);
+    try {
+      const res = await fetch("/api/fetch-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: sourceUrl.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Fetch failed");
+      setContent(data.text);
+    } catch (e) {
+      setFetchError(e.message);
+    } finally {
+      setFetching(false);
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (mode === "upload" && files.length === 0) return;
     if (mode === "text" && !content.trim()) return;
+    if (mode === "url" && !content.trim()) return;
 
     setSubmitting(true); setResult(null);
 
@@ -67,6 +90,7 @@ export default function ActivityInput({ onActivityAdded }) {
       setResult((await res.json()));
       onActivityAdded?.();
       if (mode === "upload") setFiles([]);
+      if (mode === "url") setSourceUrl("");
     } catch (e) { console.error(e); } finally { setSubmitting(false); }
   }
 
@@ -78,6 +102,10 @@ export default function ActivityInput({ onActivityAdded }) {
           <button onClick={() => setMode("upload")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${mode === "upload" ? "bg-blue-700 text-white" : "bg-gray-800 text-gray-400 hover:text-gray-200"}`}>
             <Upload className="w-3.5 h-3.5" /> ファイルアップロード
+          </button>
+          <button onClick={() => setMode("url")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${mode === "url" ? "bg-blue-700 text-white" : "bg-gray-800 text-gray-400 hover:text-gray-200"}`}>
+            <Link2 className="w-3.5 h-3.5" /> リンクから取り込み
           </button>
           <button onClick={() => setMode("text")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${mode === "text" ? "bg-blue-700 text-white" : "bg-gray-800 text-gray-400 hover:text-gray-200"}`}>
@@ -110,7 +138,35 @@ export default function ActivityInput({ onActivityAdded }) {
             </div>
           </div>
 
-          {mode === "upload" ? (
+          {mode === "url" ? (
+            <div>
+              <label className="block text-xs text-gray-400 mb-1">URL — メール、Slack、Notion、Google Docs などのリンク</label>
+              <div className="flex gap-2 mb-3">
+                <input
+                  type="url"
+                  value={sourceUrl}
+                  onChange={e => setSourceUrl(e.target.value)}
+                  onKeyDown={e => e.key === "Enter" && (e.preventDefault(), handleFetchUrl())}
+                  placeholder="https://..."
+                  className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm text-gray-200 focus:outline-none focus:border-blue-500 placeholder-gray-600"
+                  disabled={fetching}
+                />
+                <button type="button" onClick={handleFetchUrl} disabled={fetching || !sourceUrl.trim()}
+                  className="flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-lg text-sm font-medium transition">
+                  {fetching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
+                  {fetching ? "取得中..." : "取得"}
+                </button>
+              </div>
+              {fetchError && <p className="text-xs text-red-400 mb-2">{fetchError}</p>}
+              {content && (
+                <div className="relative">
+                  <label className="text-xs text-gray-400 mb-1 block">取得したテキスト（編集可能）</label>
+                  <textarea value={content} onChange={e => setContent(e.target.value)} rows={6}
+                    className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-gray-200 text-sm focus:outline-none focus:border-blue-500 resize-vertical" />
+                </div>
+              )}
+            </div>
+          ) : mode === "upload" ? (
             <div>
               <label className="block text-xs text-gray-400 mb-1">ファイル — 文字起こし(.txt)、チャットログ(.csv/.json)、レポート(.md)</label>
               <div
@@ -146,13 +202,17 @@ export default function ActivityInput({ onActivityAdded }) {
                 <label className="text-xs text-gray-400">テキスト</label>
                 <button type="button" onClick={() => setContent(SAMPLES[activityType] || "")} className="text-xs text-blue-400 hover:text-blue-300">サンプルを挿入</button>
               </div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs text-gray-400">テキスト</label>
+                <button type="button" onClick={() => setContent(SAMPLES[activityType] || "")} className="text-xs text-blue-400 hover:text-blue-300">サンプルを挿入</button>
+              </div>
               <textarea value={content} onChange={e => setContent(e.target.value)} rows={5}
                 placeholder="お客様とのやり取りのテキストを入只..."
                 className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-gray-200 text-sm focus:outline-none focus:border-blue-500 resize-vertical placeholder-gray-600" />
             </div>
           )}
 
-          <button type="submit" disabled={submitting || (mode === "upload" ? files.length === 0 : !content.trim())}
+          <button type="submit" disabled={submitting || (mode === "upload" && files.length === 0) || ((mode === "text" || mode === "url") && !content.trim())}
             className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-lg text-sm font-medium transition">
             {submitting ? <Loaders2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {submitting ? "処理中..." : "追加して分析"}
