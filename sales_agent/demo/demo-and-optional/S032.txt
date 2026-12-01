@@ -1,0 +1,7 @@
+Source ID: S032
+Timestamp: 2026-12-01T16:00:00+09:00
+Sales rep: Lin
+Source: Gmail
+Subject: Minatogawa procurement decision
+
+Customer: We've decided not to proceed with the procurement software purchase this fiscal period.

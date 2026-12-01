@@ -1,0 +1,7 @@
+Source ID: S031
+Timestamp: 2026-12-01T15:00:00+09:00
+Sales rep: Lin
+Source: Gmail
+Subject: Kuroshio scheduling formal quote
+
+Customer: Please send the formal quote for the scheduling software. I'll submit it for internal approval on December 10.

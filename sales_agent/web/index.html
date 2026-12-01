@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sales Evidence Agent</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/interface.js" defer></script>
+</head>
+<body>
+  <header class="masthead"><div class="masthead-inner">
+    <a href="/" class="brand"><span class="mark" aria-hidden="true">S</span> Sales Evidence Agent</a>
+    <span class="environment" id="engine">Local test workspace</span>
+  </div></header>
+  <main>
+    <section class="heading">
+      <div><h1>Deal Ledger</h1><p>Track each deal using customer evidence.</p></div>
+      <button id="export" disabled>Export Excel</button>
+    </section>
+    <section class="test-controls" aria-label="Test data">
+      <label>Test date <input id="as-of" type="date" value="2026-12-01"></label>
+      <label id="model-label" hidden><input id="model" type="checkbox"> Use configured model</label>
+      <button id="baseline" disabled>Load baseline S001–S030</button>
+      <button id="sample" class="primary" disabled>Import S031</button>
+      <details id="import-panel">
+        <summary>Import files</summary>
+        <div class="import-fields">
+          <label>Seed workbook <input id="seed" type="file" accept=".xlsx"></label>
+          <label>Activities <input id="files" type="file" accept=".csv,.txt" multiple></label>
+        </div>
+      </details>
+    </section>
+    <p id="message" role="status" aria-live="polite">Loading seed deals…</p>
+    <dl class="totals">
+      <div><dt>Rep-weighted pipeline</dt><dd id="reported">—</dd></div>
+      <div><dt>Evidence-weighted pipeline</dt><dd id="weighted">—</dd></div>
+      <div><dt>Weighted gap</dt><dd id="gap">—</dd></div>
+    </dl>
+    <section class="ledger">
+      <div class="table-panel">
+        <div class="panel-title"><h2>Deals</h2><span id="deal-count"></span></div>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Deal</th><th scope="col">Reported</th><th scope="col">Evidence stage</th><th scope="col">Gap</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+      </div>
+      <aside class="detail" id="detail" aria-label="Deal evidence"></aside>
+    </section>
+    <details class="activity-panel">
+      <summary>Activity log <span id="activity-count"></span></summary>
+      <div id="activities"></div>
+    </details>
+  </main>
+</body>
+</html>
