@@ -1,7 +1,22 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
-import { TriangleAlert, Check, Pencil, Eye } from "lucide-react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { TriangleAlert, Check, Pencil, Eye, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+
+const COLUMNS = [
+  { key: "deal_id", label: "ID", align: "left", sort: true },
+  { key: "customer_name", label: "顧客名", align: "left", sort: true },
+  { key: "deal_name", label: "商談名", align: "left", sort: true },
+  { key: "amount", label: "金額（万）", align: "right", sort: true },
+  { key: "claimed_stage_label", label: "申告", align: "center", sort: true },
+  { key: "evidence_stage_label", label: "根拠", align: "center", sort: true },
+  { key: "claimed_amount", label: "申告額", align: "right", sort: true },
+  { key: "evidence_amount", label: "根拠額", align: "right", sort: true },
+  { key: "gap", label: "乖離", align: "right", sort: true },
+  { key: "next_customer_commitment", label: "お客様の約束", align: "left", sort: true },
+  { key: "next_customer_deadline", label: "期限", align: "left", sort: true },
+  { key: null, label: "操作", align: "center", sort: false },
+];
 
 const STAGE_COLORS = {
   "課題確認": "bg-gray-700 text-gray-300",
@@ -22,6 +37,8 @@ export default function LedgerTable() {
   const [deals, setDeals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [reviewing, setReviewing] = useState(null);
+  const [sortKey, setSortKey] = useState(null);
+  const [sortDir, setSortDir] = useState('asc');
 
   const fetchDeals = useCallback(async () => {
     try {
@@ -31,6 +48,25 @@ export default function LedgerTable() {
   }, []);
 
   useEffect(() => { fetchDeals(); const t = setInterval(fetchDeals, 5000); return () => clearInterval(t); }, [fetchDeals]);
+
+  function handleSort(key) {
+    if (sortKey === key) {
+      setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortKey(key);
+      setSortDir('asc');
+    }
+  }
+
+  const sorted = useMemo(() => {
+    if (!sortKey) return deals;
+    return [...deals].sort((a, b) => {
+      const av = a[sortKey] ?? '';
+      const bv = b[sortKey] ?? '';
+      const cmp = typeof av === 'number' ? av - bv : String(av).localeCompare(String(bv), 'ja');
+      return sortDir === 'asc' ? cmp : -cmp;
+    });
+  }, [deals, sortKey, sortDir]);
 
   async function handleReview(dealId, action, newStage = null) {
     try {
@@ -59,22 +95,21 @@ export default function LedgerTable() {
       <table className="w-full text-sm">
         <thead>
           <tr className="bg-gray-800 text-gray-300 text-xs uppercase tracking-wider sticky top-0 z-10">
-            <th className="text-left p-3 font-medium">ID</th>
-            <th className="text-left p-3 font-medium">顧客名</th>
-            <th className="text-left p-3 font-medium">商談名</th>
-            <th className="text-right p-3 font-medium">金額(万)</th>
-            <th className="text-center p-3 font-medium">申告</th>
-            <th className="text-center p-3 font-medium">根拠</th>
-            <th className="text-right p-3 font-medium">申告額</th>
-            <th className="text-right p-3 font-medium">根拠額</th>
-            <th className="text-right p-3 font-medium">乖離</th>
-            <th className="text-left p-3 font-medium">お客様の約束</th>
-            <th className="text-left p-3 font-medium">期限</th>
-            <th className="text-center p-3 font-medium w-20">操作</th>
+            {COLUMNS.map(col => (
+              <th key={col.label} className={`p-3 font-medium text-${col.align} ${col.sort ? 'cursor-pointer select-none hover:bg-gray-700' : ''}`}
+                onClick={() => col.sort && handleSort(col.key)}>
+                <div className={`flex items-center gap-1 justify-${col.align === 'right' ? 'end' : col.align === 'center' ? 'center' : 'start'}`}>
+                  {col.label}
+                  {col.sort && (sortKey === col.key
+                    ? (sortDir === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />)
+                    : <ArrowUpDown className="w-3 h-3 opacity-30" />)}
+                </div>
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {deals.map(deal => (
+          {sorted.map(deal => (
             <React.Fragment key={deal.deal_id}>
               <tr className={`border-b border-gray-800/50 hover:bg-gray-800/30 transition ${getRowClass(deal)}`}>
                 <td className="p-3 font-mono text-xs text-gray-400">{deal.deal_id}</td>

@@ -1,11 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import {
-  FileSpreadsheet, MessageSquarePlus, Bell, ListChecks,
-  RefreshCw, Circle, TrendingUp, TrendingDown, CircleDollarSign,
-  AlertTriangle, Pause, Archive, Bot,
-} from "lucide-react";
+import { FileSpreadsheet, MessageSquarePlus, Bell, ListChecks,
+  RefreshCw, Circle, TrendingUp, TrendingDown, HelpCircle,
+  AlertTriangle, Pause, Archive, Cat } from "lucide-react";
 import LedgerTable from "@/components/LedgerTable";
 import ActivityInput from "@/components/ActivityInput";
 import NotificationsPanel from "@/components/NotificationsPanel";
@@ -17,7 +15,7 @@ const TABS = [
   { id: "activity", label: "活動追加", icon: MessageSquarePlus },
   { id: "commitments", label: "約束", icon: ListChecks },
   { id: "notifications", label: "通知", icon: Bell },
-  { id: "agent", label: "ねこちゃん", icon: Bot },
+  { id: "agent", label: "ねこちゃん", icon: Cat },
 ];
 
 export default function Home() {
@@ -38,6 +36,16 @@ export default function Home() {
 
   return (
     <div className="h-screen flex flex-col bg-gray-950">
+      {/* Floating cat avatar — click to toggle chat */
+      }
+      <button
+        onClick={() => setChatExpanded(!chatExpanded)}
+        className={`fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full flex items-center justify-center shadow-xl transition-all duration-300 ${chatExpanded ? "bg-blue-600 rotate-0 scale-100" : "bg-gray-800 hover:bg-gray-700 hover:scale-110 shadow-lg shadow-blue-900/40"}`}
+        title="ねこちゃんと話す"
+      >
+        <Cat className="w-8 h-8 text-gray-300" />
+      </button>
+
       {/* Header */}
       <header className="h-12 flex items-center justify-between px-4 border-b border-gray-800 bg-gray-900 shrink-0">
         <div className="flex items-center gap-2">
@@ -95,9 +103,27 @@ function PipelineStrip({ summary }) {
   if (!summary) return null;
   return (
     <div className="flex items-center gap-3 text-xs">
-      <span className="flex items-center gap-1"><CircleDollarSign className="w-3.5 h-3.5 text-yellow-400" /><span className="text-gray-500">申告額</span><span className="font-mono font-semibold text-yellow-400">¥{summary.total_claimed_amount.toLocaleString()}万</span></span>
-      <span className="flex items-center gap-1"><TrendingUp className="w-3.5 h-3.5 text-green-400" /><span className="text-gray-500">根拠額</span><span className="font-mono font-semibold text-green-400">¥{summary.total_evidence_amount.toLocaleString()}万</span></span>
-      <span className="flex items-center gap-1"><TrendingDown className="w-3.5 h-3.5 text-red-400" /><span className="text-gray-500">乖離</span><span className="font-mono font-semibold text-red-400">¥{summary.total_gap.toLocaleString()}万</span></span>
+      <div className="relative group">
+        <span className="flex items-center gap-1 cursor-help"><CircleDollarSign className="w-3.5 h-3.5 text-yellow-400" /><span className="text-gray-500">申告額</span><span className="font-mono font-semibold text-yellow-400">¥{summary.total_claimed_amount.toLocaleString()}万</span></span>
+        <div className="absolute top-full left-0 mt-1 w-64 bg-gray-800 border border-gray-600 rounded-lg p-3 text-[10px] text-gray-300 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 shadow-xl">
+          <p className="font-semibold text-gray-200 mb-1">申告額 (Self-declared Amount)</p>
+          営業が自己申告したステージの確度×金額の合計。根拠のない進捗も含まれている可能性があります。
+        </div>
+      </div>
+      <div className="relative group">
+        <span className="flex items-center gap-1 cursor-help"><TrendingUp className="w-3.5 h-3.5 text-green-400" /><span className="text-gray-500">根拠額</span><span className="font-mono font-semibold text-green-400">¥{summary.total_evidence_amount.toLocaleString()}万</span></span>
+        <div className="absolute top-full left-0 mt-1 w-64 bg-gray-800 border border-gray-600 rounded-lg p-3 text-[10px] text-gray-300 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 shadow-xl">
+          <p className="font-semibold text-gray-200 mb-1">根拠のある額 (Evidence-backed Amount)</p>
+          お客様の言動からAIが抽出したステージの確度×金額の合計。根拠の原文は台帳の👁アイコンで確認できます。
+        </div>
+      </div>
+      <div className="relative group">
+        <span className="flex items-center gap-1 cursor-help"><TrendingDown className="w-3.5 h-3.5 text-red-400" /><span className="text-gray-500">乖離</span><span className="font-mono font-semibold text-red-400">¥{summary.total_gap.toLocaleString()}万</span></span>
+        <div className="absolute top-full left-0 mt-1 w-64 bg-gray-800 border border-gray-600 rounded-lg p-3 text-[10px] text-gray-300 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 shadow-xl">
+          <p className="font-semibold text-gray-200 mb-1">乖離 (Gap)</p>
+          申告額と根拠額の差。大きいほど自己申告が根拠より先行しています。赤い行が乖離がある商談です。
+        </div>
+      </div>
       <span className="w-px h-4 bg-gray-700" />
       <span className="flex items-center gap-1"><AlertTriangle className="w-3 h-3 text-yellow-400" /><span className="text-gray-500">確認待ち</span><span className={`font-bold ${summary.needs_review_count > 0 ? "text-yellow-400" : "text-gray-600"}`}>{summary.needs_review_count}</span></span>
       <span className="flex items-center gap-1"><Pause className="w-3 h-3 text-orange-400" /><span className="text-gray-500">停滞</span><span className={`font-bold ${summary.stagnant_count > 0 ? "text-orange-400" : "text-gray-600"}`}>{summary.stagnant_count}</span></span>

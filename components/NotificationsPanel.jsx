@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Bell, Clock, AlertTriangle, Calendar } from "lucide-react";
+import { Bell, Clock, AlertTriangle, Calendar, Archive } from "lucide-react";
 
 function NotifIcon({ type }) {
   const cls = "w-4 h-4";
@@ -16,7 +16,7 @@ function NotifIcon({ type }) {
 }
 
 function NotifLabel({ type }) {
-  const labels = { company_deadline_tomorrow: "自社約束 期限明日", customer_deadline_overdue: "お客様約束 期限超過", no_commitments: "約束なし", stgnant: "停滞", lost_candidate: "失注候補" };
+  const labels = { company_deadline_tomorrow: "自社約束 期限明日", customer_deadline_overdue: "お客様約束 期限超過", no_commitments: "約束なし", stagnant: "停滞", lost_candidate: "失注候補" };
   return labels[type] || type;
 }
 
