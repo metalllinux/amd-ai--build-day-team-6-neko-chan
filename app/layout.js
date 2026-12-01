@@ -5,7 +5,7 @@ export const metadata = { title: "商談台帳 — Sales Agent", description: "P
 export default function RootLayout({ children }) {
   return (
     <html lang="ja">
-      <body className="bg-gray-950 text-gray-100 antialiased">{children}</body>
+      <body className="bg-[var(--canvas)] text-[var(--ink)] antialiased">{children}</body>
     </html>
   );
 }
