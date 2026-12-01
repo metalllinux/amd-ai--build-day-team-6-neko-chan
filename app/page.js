@@ -10,6 +10,8 @@ import InboxStatus from "@/components/InboxStatus";
 import NotificationsPanel from "@/components/NotificationsPanel";
 import CommitmentsView from "@/components/CommitmentsView";
 import ChatPanel from "@/components/ChatPanel";
+import GlobalSearch from "@/components/GlobalSearch";
+import NekoMascot from "@/components/NekoMascot";
 
 const TABS = [
   { id: "ledger", label: "台帳", icon: FileSpreadsheet },
@@ -24,6 +26,19 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState("ledger");
   const [summary, setSummary] = useState(null);
   const [chatExpanded, setChatExpanded] = useState(false);
+  const [locale, setLocale] = useState("ja");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("neko-language");
+    if (saved === "en" || saved === "ja") setLocale(saved);
+  }, []);
+
+  function switchLocale() {
+    const next = locale === "ja" ? "en" : "ja";
+    setLocale(next);
+    localStorage.setItem("neko-language", next);
+    document.documentElement.lang = next;
+  }
 
   const fetchSummary = async () => {
     try {
@@ -36,6 +51,12 @@ export default function Home() {
 
   const notifCount = summary?.notifications?.length || 0;
 
+  function navigateFromHelper(tab) {
+    if (!TABS.some(t => t.id === tab) || tab === "agent") return;
+    setActiveTab(tab);
+    setChatExpanded(false);
+  }
+
   return (
     <div className="h-screen flex flex-col bg-[var(--canvas)] text-[var(--ink)]">
       {/* Floating cat avatar — click to toggle chat */
@@ -47,7 +68,7 @@ export default function Home() {
         aria-label={chatExpanded ? "ねこちゃんを閉じる" : "ねこちゃんと話す"}
         aria-expanded={chatExpanded}
       >
-        <Cat className={`h-7 w-7 ${chatExpanded ? "text-white" : "text-[var(--navy)]"}`} aria-hidden="true" />
+        <NekoMascot size={34} className={chatExpanded ? "text-white" : "text-[var(--navy)]"} />
       </button>
 
       {/* Header */}
@@ -75,7 +96,7 @@ export default function Home() {
             }}
               className={`relative -mb-px flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition
                 ${activeTab === id && id !== "agent" ? "border-[var(--navy)] bg-[var(--accent-soft)] text-[var(--navy)]" : id === "agent" && chatExpanded ? "border-[var(--navy)] bg-[var(--accent-soft)] text-[var(--navy)]" : "border-transparent text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"}`}>
-              <Icon className="h-4 w-4" aria-hidden="true" /> {label}
+              <Icon className="h-4 w-4" aria-hidden="true" /> {locale === "en" ? ({ ledger: "Ledger", activity: "Add activity", inbox: "Inbox", commitments: "Promises", notifications: "Notifications", agent: "Nekochan" })[id] : label}
               {id === "notifications" && notifCount > 0 && (
                 <span className="min-w-[20px] rounded bg-[var(--danger)] px-1.5 py-0.5 text-center text-xs font-semibold text-white">{notifCount}</span>
               )}
@@ -83,6 +104,14 @@ export default function Home() {
           ))}
         </div>
       </nav>
+
+      {/* Search, navigation and language */}
+      <div className="flex shrink-0 items-center gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 sm:px-4">
+        <GlobalSearch locale={locale} onOpenLedger={() => setActiveTab("ledger")} />
+        <button onClick={switchLocale} className="shrink-0 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs font-medium text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--ink)]" aria-label="Switch display language">
+          {locale === "ja" ? "EN / 日本語" : "日本語/ EN"}
+        </button>
+      </div>
 
       {/* Content */}
       <main className="min-h-0 flex-1 overflow-auto">
@@ -101,7 +130,13 @@ export default function Home() {
         </span>
       </footer>
 
-      <ChatPanel expanded={chatExpanded} onToggle={() => setChatExpanded(!chatExpanded)} />
+      <ChatPanel
+        expanded={chatExpanded}
+        onToggle={() => setChatExpanded(!chatExpanded)}
+        summary={summary}
+        locale={locale}
+        onNavigate={navigateFromHelper}
+      />
     </div>
   );
 }

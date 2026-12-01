@@ -19,6 +19,22 @@ const SAMPLES = {
   "ビジネスチャット": "Slack：D-008 セキュアネット社の担当より「課題は理解した。来月の委員会で協議する」とのこと。",
 };
 
+const LABEL_CLASS = "mb-1.5 block text-xs font-medium text-[var(--muted)]";
+const FIELD_CLASS = "w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:border-[var(--focus)] focus:outline-none disabled:bg-[var(--surface-subtle)] disabled:text-[var(--muted)]";
+const CHIP_BASE = "flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition";
+const CHIP_ACTIVE = "border-[var(--navy)] bg-[var(--navy)] text-white";
+const CHIP_IDLE = "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:bg-[var(--accent-soft)] hover:text-[var(--ink)]";
+
+function ConfidenceBadge({ confidence }) {
+  const pct = Math.round(confidence * 100);
+  const cls = confidence >= 0.7
+    ? "border-emerald-200 bg-[var(--success-soft)] text-[var(--success)]"
+    : confidence >= 0.4
+      ? "border-amber-200 bg-[var(--warning-soft)] text-[var(--warning)]"
+      : "border-red-200 bg-[var(--danger-soft)] text-[var(--danger)]";
+  return <span className={`ml-2 rounded border px-2 py-0.5 text-xs font-medium tabular-nums ${cls}`}>自信: {pct}%</span>;
+}
+
 export default function ActivityInput({ onActivityAdded }) {
   const [mode, setMode] = useState("upload"); // upload | text | url
   const [dealId, setDealId] = useState("D-001");
@@ -95,43 +111,48 @@ export default function ActivityInput({ onActivityAdded }) {
   }
 
   return (
-    <div className="max-w-3xl mx-auto p-6 space-y-6">
-      <div className="bg-gray-900 rounded-xl border border-gray-800 p-6">
+    <div className="mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
+      <div className="mb-5">
+        <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">活動追加</h2>
+        <p className="mt-1 text-sm text-[var(--muted)]">商談の記録を取り込み、申告ステージと根拠を抽出します。</p>
+      </div>
+
+      <div className="rounded-md border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6">
         {/* Mode selector */}
-        <div className="flex items-center gap-3 mb-4">
-          <button onClick={() => setMode("upload")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${mode === "upload" ? "bg-blue-700 text-white" : "bg-gray-800 text-gray-400 hover:text-gray-200"}`}>
-            <Upload className="w-3.5 h-3.5" /> ファイルアップロード
+        <div role="group" aria-label="取り込み方法" className="mb-5 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setMode("upload")} aria-pressed={mode === "upload"}
+            className={`${CHIP_BASE} ${mode === "upload" ? CHIP_ACTIVE : CHIP_IDLE}`}>
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" /> ファイルアップロード
           </button>
-          <button onClick={() => setMode("url")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${mode === "url" ? "bg-blue-700 text-white" : "bg-gray-800 text-gray-400 hover:text-gray-200"}`}>
-            <Link2 className="w-3.5 h-3.5" /> リンクから取り込み
+          <button type="button" onClick={() => setMode("url")} aria-pressed={mode === "url"}
+            className={`${CHIP_BASE} ${mode === "url" ? CHIP_ACTIVE : CHIP_IDLE}`}>
+            <Link2 className="h-3.5 w-3.5" aria-hidden="true" /> リンクから取り込み
           </button>
-          <button onClick={() => setMode("text")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${mode === "text" ? "bg-blue-700 text-white" : "bg-gray-800 text-gray-400 hover:text-gray-200"}`}>
-            <FileText className="w-3.5 h-3.5" /> テキスト入力
+          <button type="button" onClick={() => setMode("text")} aria-pressed={mode === "text"}
+            className={`${CHIP_BASE} ${mode === "text" ? CHIP_ACTIVE : CHIP_IDLE}`}>
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" /> テキスト入力
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {/* Deal ID */}
-          <div className="flex gap-4 flex-wrap">
+          <div className="flex flex-wrap gap-4">
             <div className="w-32">
-              <label className="block text-xs text-gray-400 mb-1">商談ID</label>
-              <select value={dealId} onChange={e => setDealId(e.target.value)} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-gray-200 text-sm focus:outline-none focus:border-blue-500">
-                {Array.from({ length: 10 }, function(_, i) {
+              <label htmlFor="activity-deal-id" className={LABEL_CLASS}>商談ID</label>
+              <select id="activity-deal-id" value={dealId} onChange={e => setDealId(e.target.value)} className={`${FIELD_CLASS} font-mono`}>
+                {Array.from({ length: 10 }, function (_, i) {
                   var id = "D-" + String(i + 1).padStart(3, "0");
                   return <option key={id} value={id}>{id}</option>;
                 })}
               </select>
             </div>
-            <div className="flex-1 min-w-[280px]">
-              <label className="block text-xs text-gray-400 mb-1">種別</label>
-              <div className="flex gap-1 flex-wrap">
+            <div className="min-w-[280px] flex-1">
+              <span className={LABEL_CLASS}>種別</span>
+              <div role="group" aria-label="活動の種別" className="flex flex-wrap gap-1.5">
                 {ACTIVITY_TYPES.map(({ id, icon: Icon, label }) => (
-                  <button key={id} type="button" onClick={() => setActivityType(id)}
-                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition ${activityType === id ? "bg-blue-700 text-white" : "bg-gray-800 text-gray-400 hover:text-gray-200 hover:bg-gray-700"}`}>
-                    <Icon className="w-3.5 h-3.5" />{label}
+                  <button key={id} type="button" onClick={() => setActivityType(id)} aria-pressed={activityType === id}
+                    className={`${CHIP_BASE} ${activityType === id ? CHIP_ACTIVE : CHIP_IDLE}`}>
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />{label}
                   </button>
                 ))}
               </div>
@@ -140,110 +161,116 @@ export default function ActivityInput({ onActivityAdded }) {
 
           {mode === "url" ? (
             <div>
-              <label className="block text-xs text-gray-400 mb-1">URL — メール、Slack、Notion、Google Docs などのリンク</label>
-              <div className="flex gap-2 mb-3">
+              <label htmlFor="activity-source-url" className={LABEL_CLASS}>URL — メール、Slack、Notion、Google Docs などのリンク</label>
+              <div className="mb-3 flex flex-col gap-2 sm:flex-row">
                 <input
+                  id="activity-source-url"
                   type="url"
                   value={sourceUrl}
                   onChange={e => setSourceUrl(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && (e.preventDefault(), handleFetchUrl())}
                   placeholder="https://..."
-                  className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm text-gray-200 focus:outline-none focus:border-blue-500 placeholder-gray-600"
+                  className={FIELD_CLASS}
                   disabled={fetching}
                 />
                 <button type="button" onClick={handleFetchUrl} disabled={fetching || !sourceUrl.trim()}
-                  className="flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-lg text-sm font-medium transition">
-                  {fetching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
+                  className="flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-[var(--navy)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#12293f] disabled:bg-[var(--line)] disabled:text-[var(--muted)]">
+                  {fetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" aria-hidden="true" />}
                   {fetching ? "取得中..." : "取得"}
                 </button>
               </div>
-              {fetchError && <p className="text-xs text-red-400 mb-2">{fetchError}</p>}
+              {fetchError && <p role="alert" className="mb-2 text-xs text-[var(--danger)]">{fetchError}</p>}
               {content && (
-                <div className="relative">
-                  <label className="text-xs text-gray-400 mb-1 block">取得したテキスト（編集可能）</label>
-                  <textarea value={content} onChange={e => setContent(e.target.value)} rows={6}
-                    className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-gray-200 text-sm focus:outline-none focus:border-blue-500 resize-vertical" />
+                <div>
+                  <label htmlFor="activity-fetched-text" className={LABEL_CLASS}>取得したテキスト（編集可能）</label>
+                  <textarea id="activity-fetched-text" value={content} onChange={e => setContent(e.target.value)} rows={6}
+                    className={`${FIELD_CLASS} resize-vertical leading-relaxed`} />
                 </div>
               )}
             </div>
           ) : mode === "upload" ? (
             <div>
-              <label className="block text-xs text-gray-400 mb-1">ファイル — 文字起こし(.txt)、チャットログ(.csv/.json)、レポート(.md)</label>
+              <span className={LABEL_CLASS}>ファイル — 文字起こし(.txt)、チャットログ(.csv/.json)、レポート(.md)</span>
               <div
-                className="border-2 border-dashed rounded-xl p-8 text-center transition cursor-pointer"
-                style={{ borderColor: dragOver ? "var(--color-blue-500)" : "var(--color-gray-700)", backgroundColor: dragOver ? "rgba(59,130,246,0.1)" : undefined }}
+                role="button"
+                tabIndex={0}
+                aria-label="ファイルを選択、またはここにドロップ"
+                className={`cursor-pointer rounded-md border-2 border-dashed p-8 text-center transition ${dragOver ? "border-[var(--focus)] bg-[var(--accent-soft)]" : "border-[var(--line-strong)] bg-[var(--surface-subtle)] hover:border-[var(--focus)]"}`}
                 onClick={() => fileInputRef.current?.click()}
+                onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInputRef.current?.click(); } }}
                 onDragOver={e => { e.preventDefault(); setDragOver(true); }}
                 onDragLeave={() => setDragOver(false)}
                 onDrop={e => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }}
               >
-                <Upload className="w-8 h-8 text-gray-500 mx-auto mb-2" />
-                <p className="text-sm text-gray-400">ドラッグ&ドロップ、またはクリック</p>
-                <p className="text-xs text-gray-600 mt-1">.txt / .csv / .json / .md に対応</p>
+                <Upload className="mx-auto mb-2 h-7 w-7 text-[var(--muted)]" aria-hidden="true" />
+                <p className="text-sm text-[var(--ink)]">ドラッグ&ドロップ、またはクリック</p>
+                <p className="mt-1 text-xs text-[var(--muted)]">.txt / .csv / .json / .md に対応</p>
               </div>
               <input ref={fileInputRef} type="file" multiple accept=".txt,.csv,.json,.md" className="hidden" onChange={e => handleFiles(e.target.files)} />
 
               {files.length > 0 && (
-                <div className="mt-3 space-y-2">
+                <ul className="mt-3 space-y-2">
                   {files.map((f, i) => (
-                    <div key={i} className="flex items-center gap-3 bg-gray-800 rounded-lg px-3 py-2 text-sm">
-                      <FileText className="w-4 h-4 text-gray-400" />
-                      <span className="text-gray-200 flex-1 truncate">{f.name}</span>
-                      <span className="text-gray-500 text-xs">{f.size}B</span>
-                      <button type="button" onClick={() => removeFile(i)} className="text-gray-500 hover:text-red-400"><X className="w-3.5 h-3.5" /></button>
-                    </div>
+                    <li key={i} className="flex items-center gap-3 rounded-md border border-[var(--line)] bg-[var(--surface-subtle)] px-3 py-2 text-sm">
+                      <FileText className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden="true" />
+                      <span className="flex-1 truncate text-[var(--ink)]">{f.name}</span>
+                      <span className="font-mono text-xs tabular-nums text-[var(--muted)]">{f.size}B</span>
+                      <button type="button" onClick={() => removeFile(i)} aria-label={`${f.name}を削除`} className="rounded-sm p-0.5 text-[var(--muted)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"><X className="h-3.5 w-3.5" /></button>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </div>
           ) : (
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-gray-400">テキスト</label>
-                <button type="button" onClick={() => setContent(SAMPLES[activityType] || "")} className="text-xs text-blue-400 hover:text-blue-300">サンプルを挿入</button>
+              <div className="mb-1.5 flex items-center justify-between gap-3">
+                <label htmlFor="activity-text" className="block text-xs font-medium text-[var(--muted)]">テキスト</label>
+                <button type="button" onClick={() => setContent(SAMPLES[activityType] || "")} className="rounded-sm text-xs text-[var(--focus)] underline-offset-2 hover:underline">サンプルを挿入</button>
               </div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-gray-400">テキスト</label>
-                <button type="button" onClick={() => setContent(SAMPLES[activityType] || "")} className="text-xs text-blue-400 hover:text-blue-300">サンプルを挿入</button>
-              </div>
-              <textarea value={content} onChange={e => setContent(e.target.value)} rows={5}
-                placeholder="お客様とのやり取りのテキストを入只..."
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-gray-200 text-sm focus:outline-none focus:border-blue-500 resize-vertical placeholder-gray-600" />
+              <textarea id="activity-text" value={content} onChange={e => setContent(e.target.value)} rows={5}
+                placeholder="お客様とのやり取りのテキストを入力..."
+                className={`${FIELD_CLASS} resize-vertical leading-relaxed`} />
             </div>
           )}
 
-          <button type="submit" disabled={submitting || (mode === "upload" && files.length === 0) || ((mode === "text" || mode === "url") && !content.trim())}
-            className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-lg text-sm font-medium transition">
-            {submitting ? <Loaders2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            {submitting ? "処理中..." : "追加して分析"}
-          </button>
+          <div className="flex items-center gap-3 border-t border-[var(--line)] pt-4">
+            <button type="submit" disabled={submitting || (mode === "upload" && files.length === 0) || ((mode === "text" || mode === "url") && !content.trim())}
+              className="flex items-center gap-2 rounded-md bg-[var(--navy)] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#12293f] disabled:bg-[var(--line)] disabled:text-[var(--muted)]">
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+              {submitting ? "処理中..." : "追加して分析"}
+            </button>
+            <span className="text-xs text-[var(--muted)]">抽出結果は台帳と約束一覧に反映されます。</span>
+          </div>
         </form>
       </div>
 
       {/* Result */}
       {result?.extraction && (
-        <div className="bg-gray-900 rounded-xl border border-gray-800 p-6 space-y-4">
-          <h3 className="text-md font-semibold text-gray-200">抽出結果 <span className={`ml-2 text-xs px-2 py-0.5 rounded-full ${result.extraction.confidence >= 0.7 ? "bg-green-900/60 text-green-300" : result.extraction.confidence >= 0.4 ? "bg-yellow-900/60 text-yellow-300" : "bg-red-900/60 text-red-300"}`}>自信: {Math.round(result.extraction.confidence * 100)}%</span></h3>
-          <p className="text-sm text-gray-300">{result.extraction.summary}</p>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-gray-800/50 rounded-lg p-4">
-              <p className="text-xs text-gray-500 mb-1">判定ステージ</p>
-              <p className="text-lg font-bold text-blue-300">{result.extraction.suggested_stage || "判定できず"}{result.extraction.suggested_stage_num && <span className="text-sm font-normal text-gray-500 ml-1">(ステージ{result.extraction.suggested_stage_num})</span>}</p>
-              {result.extraction.evidence_quote && <p className="text-xs text-gray-400 mt-2">根拠: 「{result.extraction.evidence_quote}」</p>}
+        <div className="mt-5 rounded-md border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6">
+          <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--ink)]">抽出結果 <ConfidenceBadge confidence={result.extraction.confidence} /></h3>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">{result.extraction.summary}</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-md border border-[var(--line)] bg-[var(--surface-subtle)] p-4">
+              <p className="mb-1 text-xs font-medium text-[var(--muted)]">判定ステージ</p>
+              <p className="text-base font-semibold text-[var(--navy)]">{result.extraction.suggested_stage || "判定できず"}{result.extraction.suggested_stage_num && <span className="ml-1 text-sm font-normal text-[var(--muted)]">(ステージ{result.extraction.suggested_stage_num})</span>}</p>
+              {result.extraction.evidence_quote && <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">根拠: 「{result.extraction.evidence_quote}」</p>}
             </div>
-            <div className="bg-gray-800/50 rounded-lg p-4">
-              <p className="text-xs text-gray-500 mb-2">抽出された約束</p>
+            <div className="rounded-md border border-[var(--line)] bg-[var(--surface-subtle)] p-4">
+              <p className="mb-2 text-xs font-medium text-[var(--muted)]">抽出された約束</p>
               <div className="space-y-2">
-                {result.extraction.customer_commitments.map((c, i) => (<div key={i} className="text-xs"><span className="text-blue-400 font-medium">お客様:</span><span className="text-gray-300 ml-1">{c.content}</span></div>))}
-                {result.extraction.company_commitments.map((c, i) => (<div key={i} className="text-xs"><span className="text-green-400 font-medium">自社:</span><span className="text-gray-300 ml-1">{c.content}</span></div>))}
-                {!result.extraction.customer_commitments.length && !result.extraction.company_commitments.length && <p className="text-xs text-gray-600">約束は見つかりませんでした</p>}
+                {result.extraction.customer_commitments.map((c, i) => (<div key={i} className="text-xs leading-relaxed"><span className="font-medium text-[var(--navy)]">お客様:</span><span className="ml-1 text-[var(--ink)]">{c.content}</span></div>))}
+                {result.extraction.company_commitments.map((c, i) => (<div key={i} className="text-xs leading-relaxed"><span className="font-medium text-[var(--navy)]">自社:</span><span className="ml-1 text-[var(--ink)]">{c.content}</span></div>))}
+                {!result.extraction.customer_commitments.length && !result.extraction.company_commitments.length && <p className="text-xs text-[var(--muted)]">約束は見つかりませんでした</p>}
               </div>
             </div>
           </div>
           {result.updated_deal && (
-            <div className="bg-gray-800/30 rounded-lg p-4 flex items-center justify-between">
-              <div><p className="text-sm text-gray-300"><span className="text-gray-500">{result.updated_deal.deal_name}</span> 台帳を更新しました</p><p className="text-xs text-gray-500 mt-0.5">申告額: ¥{result.updated_deal.claimed_amount.toLocaleString()}万 → 根拠額: ¥{result.updated_deal.evidence_amount.toLocaleString()}万</p></div>
-              <span className={`text-sm font-bold ${result.updated_deal.needs_review ? "text-yellow-400" : "text-green-400"}`}>{result.updated_deal.needs_review ? "確認待ち" : "更新済み"}</span>
+            <div className="mt-3 flex flex-col gap-2 rounded-md border border-[var(--line)] bg-[var(--accent-soft)] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm text-[var(--ink)]"><span className="text-[var(--muted)]">{result.updated_deal.deal_name}</span> 台帳を更新しました</p>
+                <p className="mt-0.5 text-xs tabular-nums text-[var(--muted)]">申告額: ¥{result.updated_deal.claimed_amount.toLocaleString()}万 → 根拠額: ¥{result.updated_deal.evidence_amount.toLocaleString()}万</p>
+              </div>
+              <span className={`text-sm font-semibold ${result.updated_deal.needs_review ? "text-[var(--warning)]" : "text-[var(--success)]"}`}>{result.updated_deal.needs_review ? "確認待ち" : "更新済み"}</span>
             </div>
           )}
         </div>

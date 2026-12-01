@@ -4,14 +4,14 @@ import React, { useState, useEffect } from "react";
 import { Bell, Clock, AlertTriangle, Calendar, Archive } from "lucide-react";
 
 function NotifIcon({ type }) {
-  const cls = "w-4 h-4";
+  const cls = "h-4 w-4";
   switch (type) {
-    case "company_deadline_tomorrow": return <Calendar className={`${cls} text-blue-400`} />;
-    case "customer_deadline_overdue": return <AlertTriangle className={`${cls} text-red-400`} />;
-    case "no_commitments": return <Bell className={`${cls} text-yellow-400`} />;
-    case "stagnant": return <Clock className={`${cls} text-orange-400`} />;
-    case "lost_candidate": return <Archive className={`${cls} text-red-500`} />;
-    default: return <Bell className={`${cls} text-gray-400`} />;
+    case "company_deadline_tomorrow": return <Calendar className={`${cls} text-[var(--navy)]`} aria-hidden="true" />;
+    case "customer_deadline_overdue": return <AlertTriangle className={`${cls} text-[var(--danger)]`} aria-hidden="true" />;
+    case "no_commitments": return <Bell className={`${cls} text-[var(--warning)]`} aria-hidden="true" />;
+    case "stagnant": return <Clock className={`${cls} text-[var(--danger)]`} aria-hidden="true" />;
+    case "lost_candidate": return <Archive className={`${cls} text-[var(--danger)]`} aria-hidden="true" />;
+    default: return <Bell className={`${cls} text-[var(--muted)]`} aria-hidden="true" />;
   }
 }
 
@@ -24,29 +24,34 @@ export default function NotificationsPanel({ summary }) {
   const notifications = summary?.notifications || [];
 
   return (
-    <div className="max-w-3xl mx-auto p-6 space-y-4">
-      <h2 className="text-lg font-semibold text-gray-200">通知{notifications.length > 0 && <span className="ml-2 text-sm font-normal text-gray-500">({notifications.length}件)</span>}</h2>
+    <div className="mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
+      <div className="mb-5">
+        <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+          通知{notifications.length > 0 && <span className="ml-2 text-sm font-normal tabular-nums text-[var(--muted)]">({notifications.length}件)</span>}
+        </h2>
+        <p className="mt-1 text-sm text-[var(--muted)]">期限超過、停滞、失注候補などの対応が必要な商談です。</p>
+      </div>
       {notifications.length === 0 ? (
-        <div className="bg-gray-900 rounded-xl border border-gray-800 p-8 text-center">
-          <Bell className="w-8 h-8 text-gray-700 mx-auto mb-3" />
-          <p className="text-gray-500">通知はありません</p>
+        <div className="rounded-md border border-[var(--line)] bg-[var(--surface)] p-8 text-center">
+          <Bell className="mx-auto mb-3 h-7 w-7 text-[var(--line-strong)]" aria-hidden="true" />
+          <p className="text-sm text-[var(--muted)]">通知はありません</p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <ul className="space-y-2">
           {notifications.map((n, i) => (
-            <div key={i} className="bg-gray-900 rounded-xl border border-gray-800 p-4 flex items-start gap-4 hover:bg-gray-800/50 transition">
+            <li key={i} className="flex items-start gap-3 rounded-md border border-[var(--line)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--line-strong)]">
               <NotifIcon type={n.type} />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 font-medium"><NotifLabel type={n.type} /></span>
-                  <span className="text-sm font-medium text-gray-300 truncate">{n.deal_name}</span>
-                  <span className="text-xs text-gray-600 font-mono">{n.deal_id}</span>
+              <div className="min-w-0 flex-1">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <span className="rounded border border-[var(--line)] bg-[var(--surface-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--muted)]"><NotifLabel type={n.type} /></span>
+                  <span className="truncate text-sm font-medium text-[var(--ink)]">{n.deal_name}</span>
+                  <span className="font-mono text-xs text-[var(--muted)]">{n.deal_id}</span>
                 </div>
-                <p className="text-sm text-gray-400">{n.message}</p>
+                <p className="text-sm leading-relaxed text-[var(--muted)]">{n.message}</p>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );
