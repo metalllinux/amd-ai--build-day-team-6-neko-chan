@@ -31,7 +31,7 @@ export default function Home() {
 
   useEffect(() => { fetchSummary(); const t = setInterval(fetchSummary, 10000); return () => clearInterval(t); }, []);
 
-  const notifCount = summary?.notificatons?.length || 0;
+  const notifCount = summary?.notifications?.length || 0;
 
   return (
     <div className="h-screen flex flex-col bg-gray-950">

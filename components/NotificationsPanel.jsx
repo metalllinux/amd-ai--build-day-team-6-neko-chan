@@ -21,7 +21,7 @@ function NotifLabel({ type }) {
 }
 
 export default function NotificationsPanel({ summary }) {
-  const notifications = summary?.notificatons || [];
+  const notifications = summary?.notifications || [];
 
   return (
     <div className="max-w-3xl mx-auto p-6 space-y-4">
