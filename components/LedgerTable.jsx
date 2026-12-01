@@ -91,13 +91,9 @@ export default function LedgerTable() {
   }
 
   return (
-    <div className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8">
-      <div className="mb-5">
-        <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">商談台帳</h2>
-        <p className="mt-1 text-sm text-[var(--muted)]">自己申告とお客様の発言に基づく進捗を比較します。</p>
-      </div>
+    <div className="mx-auto max-w-[1600px] px-4 pb-6 pt-4 sm:px-6 lg:px-8">
       <div className="overflow-x-auto rounded-md border border-[var(--line)] bg-[var(--surface)]">
-        <table aria-label="商談一覧" className="w-full min-w-[1320px] border-collapse text-sm">
+        <table aria-label="商談一覧" className="w-full min-w-[1180px] border-collapse text-sm">
           <thead>
             <tr className="sticky top-0 z-10 bg-[var(--surface-subtle)] text-xs tracking-wide text-[var(--muted)]">
               {COLUMNS.map(col => (
@@ -119,16 +115,16 @@ export default function LedgerTable() {
             {sorted.map(deal => (
               <React.Fragment key={deal.deal_id}>
                 <tr className={`border-b border-[var(--line)] transition-colors ${getRowClass(deal)}`}>
-                  <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--muted)]">{deal.deal_id}</td>
-                  <td className="px-4 py-3 font-medium text-[var(--ink)]">{deal.customer_name}</td>
-                  <td className="min-w-[180px] px-4 py-3 text-[var(--ink)]">{deal.deal_name}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-[var(--muted)]">{deal.deal_id}</td>
+                  <td className="min-w-[165px] px-3 py-2.5 font-medium leading-5 text-[var(--ink)]">{deal.customer_name}</td>
+                  <td className="min-w-[160px] px-3 py-2.5 leading-5 text-[var(--ink)]">{deal.deal_name}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right font-mono tabular-nums text-[var(--ink)]">¥{deal.amount.toLocaleString()}</td>
                   <td className="px-4 py-3 text-center"><StageBadge stage={deal.claimed_stage_label} /></td>
                   <td className="px-4 py-3 text-center"><StageBadge stage={deal.evidence_stage_label} /></td>
                   <td className={`whitespace-nowrap px-4 py-3 text-right font-mono tabular-nums ${deal.gap > 0 ? "text-[var(--danger)]" : "text-[var(--ink)]"}`}>¥{deal.claimed_amount.toLocaleString()}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right font-mono tabular-nums text-[var(--success)]">¥{deal.evidence_amount.toLocaleString()}</td>
                   <td className={`whitespace-nowrap px-4 py-3 text-right font-mono font-semibold tabular-nums ${deal.gap > 0 ? "text-[var(--danger)]" : "text-[var(--muted)]"}`}>{deal.gap > 0 ? `▲¥${deal.gap.toLocaleString()}` : "-"}</td>
-                  <td title={deal.next_customer_commitment || undefined} className="max-w-[220px] truncate px-4 py-3 text-xs text-[var(--muted)]">{deal.next_customer_commitment || "-"}</td>
+                  <td title={deal.next_customer_commitment || undefined} className="w-[15%] truncate px-3 py-2.5 text-xs text-[var(--muted)]">{deal.next_customer_commitment || "-"}</td>
                   <td className={`whitespace-nowrap px-4 py-3 text-xs ${deal.next_customer_deadline && new Date(deal.next_customer_deadline) < new Date() ? "font-semibold text-[var(--danger)]" : "text-[var(--muted)]"}`}>{deal.next_customer_deadline || "-"}</td>
                   <td className="px-4 py-3 text-center">
                     <div className="flex items-center justify-center gap-1">

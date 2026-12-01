@@ -37,7 +37,7 @@ export default function GlobalSearch({ locale = "ja", onOpenLedger }) {
   }
 
   return (
-    <div className="mr-2 w-full max-w-sm min-w-[150px] flex-1 md:flex-initial">
+    <div className="w-full min-w-0">
       <div className="relative">
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-[var(--muted)]" />
         <input
